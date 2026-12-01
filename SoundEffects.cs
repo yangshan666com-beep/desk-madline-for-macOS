@@ -102,7 +102,7 @@ namespace DeskMadeline
                 string beside = AppDomain.CurrentDomain.BaseDirectory;
                 string game = CelesteInstall.Directory;
                 FmodRuntime runtime = FmodRuntime.Locate(beside, game);
-                string banks = CelesteInstall.BanksDirectory(beside) ??
+                string banks = CelesteInstall.BanksDirectory(CelesteInstall.BundledResources) ??
                                CelesteInstall.BanksDirectory(game);
                 if (runtime == null)
                 {

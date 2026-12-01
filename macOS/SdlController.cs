@@ -90,20 +90,32 @@ internal sealed unsafe class SdlController : IDisposable
 
     public static SdlController OpenCeleste(string resources)
     {
+#if !DESK_WINDOWS
+        const string library = "libSDL2-2.0.0.dylib";
+        var bundled = Open(new[] { Path.Combine(AppContext.BaseDirectory, library) },
+            CelesteInstall.BundledResources);
+        if (bundled != null) return bundled;
+#endif
         if (resources == null) return null;
-        string[] paths =
 #if DESK_WINDOWS
+        var paths = new[]
         {
             Path.Combine(AppContext.BaseDirectory, "SDL2.dll"),
             Path.Combine(resources, "SDL2.dll"),
         };
 #else
+        var paths = new[]
         {
-            Path.Combine(resources, "../MacOS/osx", "libSDL2-2.0.0.dylib"),
-            Path.Combine(resources, "../MacOS", "libSDL2-2.0.0.dylib"),
-            Path.Combine(resources, "osx", "libSDL2-2.0.0.dylib"),
+            Path.Combine(resources, "../MacOS/osx", library),
+            Path.Combine(resources, "../MacOS", library),
+            Path.Combine(resources, "osx", library),
         };
 #endif
+        return Open(paths, resources);
+    }
+
+    static SdlController Open(string[] paths, string resources)
+    {
         foreach (string candidate in paths)
         {
             string path = Path.GetFullPath(candidate);

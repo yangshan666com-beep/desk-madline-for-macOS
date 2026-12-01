@@ -43,17 +43,40 @@ namespace DeskMadeline
             }
         }
 
+        /// <summary>
+        /// The game's executable, under the names its platforms give it: Celeste.exe, and on the
+        /// mac the launcher inside the bundle, which sits in Contents/MacOS and so one level above
+        /// the Resources folder everything else is read from.
+        /// </summary>
+        static readonly string[] Executables =
+        {
+            "Celeste.exe",
+#if DESK_MACOS
+            "../MacOS/Celeste",
+#endif
+        };
+
         /// <summary>Whether a folder is an install rather than merely a folder.</summary>
         public static bool IsInstall(string path)
-            => !string.IsNullOrWhiteSpace(path) &&
-               File.Exists(Path.Combine(path, "Celeste.exe"));
+        {
+            if (string.IsNullOrWhiteSpace(path)) return false;
+            foreach (string name in Executables)
+                if (File.Exists(Path.Combine(path, name.Replace('/', Path.DirectorySeparatorChar))))
+                    return true;
+            return false;
+        }
 
         /// <summary>Everything the pet reads out of an install, and so everything one needs.</summary>
         /// <remarks>
-        /// Celeste.exe alone says only that a folder is Celeste's. A half-copied, half-deleted
+        /// The executable alone says only that a folder is Celeste's. A half-copied, half-deleted
         /// or half-updated one has it and little else, and taking that for an install is how
         /// the pet ends up with no sprites or no sound and nothing said about why. Her portrait
         /// is not here: assets\portrait.png ships beside the app and is what the tray icon uses.
+        ///
+        /// What stands at the head of this list is the first thing read rather than the
+        /// executable, because the mac has no Celeste.exe inside Resources to ask about: there
+        /// the head is Sprites.xml, which is in the same folder the atlases are read from and so
+        /// answers the same question from the same place.
         ///
         /// Neither is the FMOD runtime, which used to be, as lib64-win-x64\fmod64.dll and
         /// fmodstudio.dll. Only an install Everest has converted to its 64-bit FNA build has
@@ -64,7 +87,11 @@ namespace DeskMadeline
         /// </remarks>
         static readonly string[] Required =
         {
+#if DESK_MACOS
+            "Content/Graphics/Sprites.xml",
+#else
             "Celeste.exe",
+#endif
             "Content/Graphics/Atlases/Gameplay.meta",
             "Content/Graphics/Atlases/Gameplay0.data",
             "Content/FMOD/Desktop/Master Bank.bank",
@@ -91,7 +118,8 @@ namespace DeskMadeline
         public static bool HasBundledContent => File.Exists(Path.Combine(BundledAtlases, "Gameplay.meta"));
 
         /// <summary>The same for the FMOD runtime and banks, which travel separately.</summary>
-        public static bool HasBundledAudio => HasAudio(AppDomain.CurrentDomain.BaseDirectory);
+        public static bool HasBundledAudio =>
+            FmodRuntime.Locate(AppContext.BaseDirectory) != null && BanksDirectory(BundledResources) != null;
 
         /// <summary>Whether a folder holds the FMOD runtime and banks, bundled or installed.</summary>
         public static bool HasAudio(string directory)
@@ -108,12 +136,13 @@ namespace DeskMadeline
             return File.Exists(Path.Combine(banks, "Master Bank.bank")) ? banks : null;
         }
 
+        internal static string BundledResources =>
 #if DESK_MACOS
-        internal static string BundledGraphics => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
-            "..", "Resources", "Content", "Graphics"));
+            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "Resources"));
 #else
-        static string BundledGraphics => Path.Combine(AppContext.BaseDirectory, "Content", "Graphics");
+            AppContext.BaseDirectory;
 #endif
+        static string BundledGraphics => Path.Combine(BundledResources, "Content", "Graphics");
         static string BundledAtlases => Path.Combine(BundledGraphics, "Atlases");
 
         /// <summary>

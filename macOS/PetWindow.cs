@@ -152,13 +152,26 @@ internal sealed class PetWindow : IDisposable
     {
 #if DESK_WINDOWS
         string install = CelesteInstall.IsInstall(picked) ? Path.GetFullPath(picked) : null;
-#else
-        string install = MacCelesteInstall.ResourcesAt(picked);
-#endif
         if (install == null || !File.Exists(Path.Combine(install, "Content", "Graphics", "Sprites.xml")) ||
             !File.Exists(Path.Combine(install, "Content", "Graphics", "Atlases", "Gameplay.meta")))
             throw new InvalidDataException(Chinese ? "所选位置缺少 Celeste.exe、Sprites.xml 或 Gameplay 图集。"
                 : "The selected location is missing Celeste.exe, Sprites.xml, or the Gameplay atlas.");
+#else
+        // Two answers, because they are two problems: a folder the game is not in at all, and a
+        // copy of the game that is missing what the pet reads. Saying one sentence for both --
+        // and naming Celeste.exe in it, which no mac install has -- told people nothing.
+        string install = MacCelesteInstall.ResourcesAt(picked);
+        if (install == null)
+            throw new InvalidDataException(Chinese
+                ? "所选位置里没有 Celeste.app，也没有含 Content/Graphics 的资源目录。"
+                : "That location holds no Celeste.app, and no Resources folder with Content/Graphics in it.");
+        if (!File.Exists(Path.Combine(install, "Content", "Graphics", "Sprites.xml")))
+            throw new InvalidDataException(Chinese
+                ? "这份《蔚蓝》缺少 Content/Graphics/Sprites.xml，读不出原版动画。"
+                : "This copy of Celeste has no Content/Graphics/Sprites.xml, so its animations cannot be read.");
+        if (!CelesteInstall.HasAudio(install))
+            Log("Celeste: no FMOD banks in " + install + "; the pet keeps whatever sound it has.");
+#endif
         CelesteInstall.Chosen = install;
     }
 

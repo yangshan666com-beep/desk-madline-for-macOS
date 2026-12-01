@@ -4,7 +4,7 @@ Desk Madeline 的 macOS 移植版。Madeline 会把桌面窗口当作地形，�
 
 ## 下载与安装
 
-1. 在 [GitHub Releases](https://github.com/yangshan666com-beep/desk-madline-for-macOS/releases/latest) 下载 `DeskMadeline-1.8.1-macOS.dmg`。
+1. 在 [GitHub Releases](https://github.com/yangshan666com-beep/desk-madline-for-macOS/releases/latest) 下载 `DeskMadeline-1.8.2-macOS.dmg`。
 2. 打开 DMG，将 **Desk Madeline** 拖进「应用程序」，再启动应用。
 3. 公布版从本机安装的《蔚蓝》（Celeste）读取原版资源。应用会查找 Steam 安装，也可以从菜单栏手动选择 `Celeste.app`。
 

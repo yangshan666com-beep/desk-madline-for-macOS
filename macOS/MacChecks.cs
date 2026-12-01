@@ -51,6 +51,7 @@ internal static class MacChecks
         TestRumble();
         TestDreamRumble();
         TestDrag(bank);
+        TestInstallDetection();
         if (args.Contains("--sound")) TestSound();
         Console.WriteLine($"Mac checks: {passed} passed, {failed} failed. Upstream failures: {upstream}.");
         return failed + upstream == 0 ? 0 : 1;
@@ -2006,6 +2007,63 @@ internal static class MacChecks
     }
 
     static bool Near(float value, float target) => MathF.Abs(value - target) < .001f;
+
+    /// <summary>
+    /// What the picker accepts, on layouts it used to turn down: a mac bundle has no Celeste.exe
+    /// in Resources, and the launcher it does have sits one level away in Contents/MacOS.
+    /// </summary>
+    static void TestInstallDetection()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "dm-install-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            string bundle = Path.Combine(root, "Celeste.app");
+            string contents = Path.Combine(bundle, "Contents");
+            string resources = Path.Combine(contents, "Resources");
+            string macos = Path.Combine(contents, "MacOS");
+            string graphics = Path.Combine(resources, "Content", "Graphics");
+            string banks = Path.Combine(resources, "Content", "FMOD", "Desktop");
+            Directory.CreateDirectory(Path.Combine(graphics, "Atlases"));
+            Directory.CreateDirectory(banks);
+            Directory.CreateDirectory(macos);
+            File.WriteAllText(Path.Combine(macos, "Celeste"), "");
+            File.WriteAllText(Path.Combine(graphics, "Sprites.xml"), "");
+            File.WriteAllText(Path.Combine(graphics, "Atlases", "Gameplay.meta"), "");
+            File.WriteAllText(Path.Combine(graphics, "Atlases", "Gameplay0.data"), "");
+            foreach (string bank in new[] { "Master Bank.bank", "Master Bank.strings.bank", "sfx.bank", "dlc_sfx.bank" })
+                File.WriteAllText(Path.Combine(banks, bank), "");
+
+            Check("a mac bundle with no Celeste.exe is an install all the same", CelesteInstall.IsInstall(resources));
+            Check("and a complete one, with nothing named Celeste.exe in it",
+                CelesteInstall.IsComplete(resources) && !File.Exists(Path.Combine(resources, "Celeste.exe")));
+            Check("the app, Contents, Resources and Contents/MacOS all resolve to the same Resources",
+                MacCelesteInstall.ResourcesAt(bundle) == resources &&
+                MacCelesteInstall.ResourcesAt(contents) == resources &&
+                MacCelesteInstall.ResourcesAt(resources) == resources &&
+                MacCelesteInstall.ResourcesAt(macos) == resources &&
+                MacCelesteInstall.ResourcesAt(root) == resources);
+            Check("the artwork is what tells it, not a name",
+                MacCelesteInstall.HoldsContent(resources) &&
+                !MacCelesteInstall.HoldsContent(macos) &&
+                !CelesteInstall.IsInstall(Path.Combine(resources, "Content")));
+
+            string empty = Path.Combine(root, "elsewhere");
+            Directory.CreateDirectory(empty);
+            Check("a folder with nothing of the game in it is still turned down",
+                MacCelesteInstall.ResourcesAt(empty) == null && !CelesteInstall.IsInstall(empty));
+
+            string windows = Path.Combine(root, "windows");
+            Directory.CreateDirectory(windows);
+            File.WriteAllText(Path.Combine(windows, "Celeste.exe"), "");
+            Check("a Windows-shaped folder is still recognised by Celeste.exe, and still incomplete",
+                CelesteInstall.IsInstall(windows) && !CelesteInstall.IsComplete(windows));
+        }
+        finally
+        {
+            try { Directory.Delete(root, true); } catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+    }
 
     static void Check(string label, bool ok)
     {
